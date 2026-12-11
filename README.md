@@ -6,7 +6,7 @@ Space Radar is a fast, cross-platform (macOS · Windows · Linux) disk space ana
 
 ```bash
 npx space-radar --demo     # try it with fake data, nothing on your disk is touched
-npx space-radar            # scan your home folder
+npx space-radar            # scan your whole drive
 ```
 
 > 📸 **Screenshot placeholder.** Run `npx space-radar --demo`, capture the dashboard, save it as `docs/screenshot.png`, then replace this note with:
@@ -38,8 +38,11 @@ Requires **Node.js 22 or newer**.
 npx space-radar --demo
 npx space-radar --demo --platform windows
 
-# Scan your home folder and open the dashboard
+# Scan your whole drive (C:\ on Windows, / on macOS/Linux) and open the dashboard
 npx space-radar
+
+# Scan only your home folder (much faster)
+npx space-radar --home
 
 # Scan a specific folder or a whole drive
 npx space-radar ~/code
@@ -55,7 +58,8 @@ The dashboard opens at **http://127.0.0.1:3456** (the next free port is used if 
 
 | Option | Description |
 | --- | --- |
-| `[path]` | Folder or drive to scan (default: your home folder) |
+| `[path]` | Folder or drive to scan (default: the whole drive your home folder is on: `C:\` on Windows, `/` on macOS/Linux) |
+| `--home` | Scan only your home folder (much faster than a whole drive) |
 | `--demo` | Use a generated virtual drive. Your filesystem is never read or modified |
 | `--platform <os>` | Demo only: `mac`, `windows` or `linux` (default: your OS) |
 | `--cli` | Print a terminal summary instead of opening the dashboard |
@@ -135,7 +139,10 @@ The rules decide what's *offered*. A separate, independent guard ([`src/safety/g
 
 - **Trash ≠ free space (yet).** Moving something to the Trash frees the space only once you empty the Trash. The dashboard's "freed" counter tells you this.
 - Sizes are **apparent sizes** (what `ls -l` / Explorer show). Hard links, APFS clones, sparse files and cloud placeholders (OneDrive/iCloud "online-only" files) can make this differ from actual disk usage.
-- Scanning a whole system drive takes a while (it's I/O-bound). Folders you don't have permission to read are listed under *skipped* in the dashboard footer.
+- **Whole-drive scans are the default and take a while** (they're I/O-bound; several minutes for a full Windows drive on first run). Use `--home` or pass a folder for a quick scan.
+- **Run as Administrator (Windows) / with sudo (Linux) to see more.** As a normal user, some system folders (`System Volume Information`, parts of `ProgramData`, other users' profiles) can't be read; they're skipped and listed in the dashboard footer, and their size isn't counted. System folders are always locked regardless.
+- On macOS / Linux, `/` means the boot drive only: virtual filesystems (`/proc`, `/sys`, `/dev`), other volumes (`/Volumes`, `/mnt`, `/media`) and macOS's `/System/Volumes` firmlinks are skipped so nothing is counted twice. Scan them explicitly by passing their path. On macOS you may be asked to allow Terminal access to folders like Documents or Desktop.
+- Windows stores many system files as hard links (`C:\Windows\WinSxS`), so a whole-drive total can read a little higher than Explorer's "used space".
 - The default port is 3456. If it's taken, Space Radar quietly uses the next free one.
 
 ## Development

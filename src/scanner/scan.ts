@@ -73,8 +73,14 @@ export const PROJECT_MARKERS = new Set([
 /** Errors that mean "can't read this, skip it" rather than "the scan is broken". */
 const SKIPPABLE = new Set(['EACCES', 'EPERM', 'ENOENT', 'ELOOP', 'EBUSY', 'ENOTDIR', 'EIO', 'EINVAL', 'UNKNOWN', 'ENAMETOOLONG']);
 
+/**
+ * Never descended into (only when reached from a parent; scanning one of these directly
+ * still works). Keeps "/" limited to the boot drive: no virtual filesystems, no other
+ * mounted drives (e.g. WSL's /mnt/c, which is the whole Windows drive), no double counting
+ * of macOS's /System/Volumes/Data firmlinks.
+ */
 export function defaultSkipPaths(platform: NodeJS.Platform = process.platform): string[] {
-  if (platform === 'linux') return ['/proc', '/sys', '/dev', '/run', '/snap'];
+  if (platform === 'linux') return ['/proc', '/sys', '/dev', '/run', '/snap', '/mnt', '/media', '/lost+found'];
   if (platform === 'darwin') return ['/dev', '/System/Volumes', '/Volumes', '/private/var/vm', '/cores'];
   return [];
 }

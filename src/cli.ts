@@ -8,6 +8,7 @@ import { generateDemo } from './demo/generate.js';
 import { formatBytes } from './format.js';
 import { renderReport } from './report/cli-report.js';
 import { scan } from './scanner/scan.js';
+import { resolveScanTarget } from './scanner/targets.js';
 import { prepareResult, Session } from './session.js';
 import { openBrowser } from './web/open-browser.js';
 import { DEFAULT_PORT, startServer } from './web/server.js';
@@ -19,10 +20,12 @@ Usage
   npx space-radar [path] [options]
 
 Arguments
-  path              Folder or drive to scan (default: your home folder)
+  path              Folder or drive to scan (default: the whole drive your home folder is on,
+                    e.g. C:\\ on Windows or / on macOS/Linux)
 
 Options
   --demo            Explore a realistic fake drive. Nothing on your disk is read or touched.
+  --home            Scan just your home folder (much faster than the whole drive)
   --cli             Print a summary in the terminal instead of opening the dashboard
   --port <n>        Dashboard port (default ${DEFAULT_PORT}; the next free port is used if busy)
   --no-open         Don't open the browser automatically
@@ -32,7 +35,8 @@ Options
   -h, --help        Show this help
 
 Examples
-  npx space-radar                 scan your home folder and open the dashboard
+  npx space-radar                 scan your whole drive and open the dashboard
+  npx space-radar --home          scan only your home folder
   npx space-radar ~/code --cli    quick terminal summary of ~/code
   npx space-radar D:\\            scan a whole drive (Windows)
   npx space-radar --demo          try it with fake data
@@ -45,12 +49,6 @@ function version(): string {
   } catch {
     return 'unknown';
   }
-}
-
-function expandHome(p: string): string {
-  if (p === '~') return os.homedir();
-  if (p.startsWith('~/') || p.startsWith('~\\')) return path.join(os.homedir(), p.slice(2));
-  return p;
 }
 
 function parsePlatform(v: string | undefined): NodeJS.Platform {
@@ -69,6 +67,7 @@ async function main(argv: string[]): Promise<number> {
     options: {
       demo: { type: 'boolean', default: false },
       cli: { type: 'boolean', default: false },
+      home: { type: 'boolean', default: false },
       port: { type: 'string' },
       open: { type: 'boolean', default: true },
       'no-open': { type: 'boolean', default: false },
@@ -104,13 +103,18 @@ async function main(argv: string[]): Promise<number> {
     session = new Session(result, { trash: async () => {}, realpath: async (p) => p });
   } else {
     if (values.platform) throw new Error('--platform only works together with --demo');
-    const target = path.resolve(expandHome(positionals[0] ?? os.homedir()));
+    const { target, wholeDrive } = resolveScanTarget(positionals[0], { home: values.home, platform: process.platform, homeDir: os.homedir(), env: process.env });
     try {
       statSync(target);
     } catch {
       throw new Error(`Can't find "${target}"`);
     }
-    process.stderr.write(`Scanning ${target} …\n`);
+    process.stderr.write(`Scanning ${target}${wholeDrive ? ' (whole drive)' : ''} …\n`);
+    if (wholeDrive) {
+      process.stderr.write(
+        `  Tip: this can take several minutes. Use --home or pass a folder for a quicker scan${process.platform === 'win32' ? ', or run as Administrator to read more system folders' : ''}.\n`,
+      );
+    }
     let last = 0;
     const raw = await scan(target, {
       concurrency,
