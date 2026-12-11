@@ -1,0 +1,57 @@
+{
+  "name": "space-radar",
+  "version": "0.1.0",
+  "description": "Fast, cross-platform disk space analyzer with a radial bar chart dashboard and safe, Trash-only cleanup.",
+  "type": "module",
+  "bin": {
+    "space-radar": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "web",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "demo": "node dist/cli.js --demo",
+    "start": "node dist/cli.js",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "keywords": [
+    "disk",
+    "disk-space",
+    "disk-usage",
+    "cleanup",
+    "storage",
+    "analyzer",
+    "node_modules",
+    "cache",
+    "cli",
+    "radial-chart"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "trash": "^10.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CocoThePirate/space-radar.git"
+  },
+  "homepage": "https://github.com/CocoThePirate/space-radar#readme",
+  "bugs": {
+    "url": "https://github.com/CocoThePirate/space-radar/issues"
+  }
+}
